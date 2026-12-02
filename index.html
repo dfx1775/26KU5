@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f5f7" id="tc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="26КЮ5">
+<title>Расписание 26КЮ5</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+
+<div class="top">
+  <h1>Расписание 26КЮ5<small>Юриспруденция · осенний семестр 2026–2027 · время московское</small></h1>
+  <button class="ic" id="thm" title="Тема: авто / светлая / тёмная" aria-label="Переключить тему">◐</button>
+</div>
+
+<section class="card hero">
+  <div class="htop"><span id="st"></span><span id="hd"></span></div>
+  <div id="cd"></div>
+  <div class="bar off" id="bar"><i id="barF"></i></div>
+  <div id="sub"></div>
+  <div id="nx"></div>
+</section>
+
+<nav class="tabs" id="tabs">
+  <button data-v="day" class="on">День</button>
+  <button data-v="week">Неделя</button>
+  <button data-v="search">Поиск</button>
+</nav>
+
+<section class="card" id="navCard">
+  <div class="wknav">
+    <button class="nav" id="prevW" aria-label="Предыдущая неделя">‹</button>
+    <div class="wkinfo"><b id="wl"></b><span id="wr"></span></div>
+    <button class="nav" id="nextW" aria-label="Следующая неделя">›</button>
+  </div>
+  <div class="pgrid" id="wk"></div>
+</section>
+
+<section id="v-day">
+  <section class="card" id="dayCard">
+    <div class="days" id="dy"></div>
+    <div class="today">
+      <button id="todayBtn">Сегодня</button>
+      <span id="dayInfo"></span>
+    </div>
+  </section>
+  <section class="card" id="ls"></section>
+</section>
+
+<section id="v-week" hidden>
+  <section class="card">
+    <div class="gridwrap"><table class="grid" id="grid"></table></div>
+    <div class="legend" id="legend"></div>
+  </section>
+</section>
+
+<section id="v-search" hidden>
+  <section class="card">
+    <input type="search" id="q" placeholder="Предмет, преподаватель или аудитория…" autocomplete="off">
+    <div id="res"></div>
+  </section>
+</section>
+
+<section class="card">
+  <details id="bells"><summary>Расписание звонков</summary><div id="bellList"></div></details>
+  <details id="set"><summary>Настройки</summary>
+    <div class="setrow"><span>Тема оформления</span>
+      <button class="sbtn" data-th="auto">Авто</button>
+      <button class="sbtn" data-th="light">Светлая</button>
+      <button class="sbtn" data-th="dark">Тёмная</button>
+    </div>
+    <div class="setrow"><span>Моя подгруппа</span>
+      <button class="sbtn" data-sub="0">Обе</button>
+      <button class="sbtn" data-sub="1">1</button>
+      <button class="sbtn" data-sub="2">2</button>
+    </div>
+    <div class="setrow"><span>Уведомления о начале пары</span>
+      <button class="sbtn" id="ntf">Выключены</button>
+    </div>
+    <div class="setrow"><span>Заметки и настройки</span>
+      <button class="sbtn" id="exp">Выгрузить</button>
+      <button class="sbtn" id="rst">Сбросить</button>
+    </div>
+  </details>
+</section>
+
+<div class="foot">Свайп влево/вправо — дни · ←/→ дни, ↑/↓ недели · «T» — сегодня</div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/subjects.js"></script>
+<script src="js/time.js"></script>
+<script src="js/state.js"></script>
+<script src="js/render.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/events.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
