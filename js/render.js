@@ -46,7 +46,9 @@ function paintHero(){
     var on = !!cur && selDate()===todayDs && String(cur.i)===el.getAttribute('data-i');
     if(on!==el.classList.contains('now')) el.classList.toggle('now',on);
     var b=el.querySelector('.bar i');
-    if(el.classList.contains('now')&&cur&&b) b.style.width=Math.min(100,Math.max(0,(f-cur.s)/(cur.e-cur.s)*100))+'%';
+    if(on&&!b){ el.querySelector('.b').insertAdjacentHTML('afterbegin','<div class="bar"><i></i></div>'); b=el.querySelector('.bar i') }
+    if(!on&&b){ b.parentNode.remove(); b=null }
+    if(on&&b) b.style.width=Math.min(100,Math.max(0,(f-cur.s)/(cur.e-cur.s)*100))+'%';
   }
 }
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -70,7 +72,7 @@ function renderDays(){
   $('dy').innerHTML=h;
   var i2=st.mon+st.day*DAY;
   $('dayInfo').textContent=fmtFull(i2)+' · '+(i2===t?'сегодня':(i2<t?'прошло':'скоро'));
-  $('todayBtn').disabled = (st.mon===mondayOf(t) && st.day===Math.min(dow(t),5) && dow(t)<6);
+  $('todayBtn').disabled = st.mon===baseMonday() && st.day===(dow(t)>5?0:dow(t));
 }
 function renderList(){
   var ds=selDate(), wk=weekOf(ds), d=dow(ds), h='', isTod=ds===todayDs;
@@ -165,7 +167,7 @@ function renderSearch(){
   hits.sort(function(a,b){return a.d-b.d||a.i-b.i});
   out.innerHTML=hits.map(function(r){
     var w=r.x.w===0?'каждую':r.x.w+'-ю';
-    return '<div class="res" data-sd="'+r.d+'" data-si="'+r.i+'" data-sw="'+r.x.w+'">'+
+    return '<div class="res" data-ix="'+INDEX.indexOf(r)+'">'+
       '<div class="w"><b>'+DN[r.d]+'</b>'+hm(T[r.i][0],T[r.i][1])+'<br>'+(r.i+1)+' пара</div>'+
       '<div class="z"><div class="n">'+hi(r.x.title,q)+'</div>'+
       '<div class="m">'+hi([r.x.teacher,r.x.room].filter(Boolean).join(' · '),q)+

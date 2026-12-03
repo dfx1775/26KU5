@@ -4,8 +4,6 @@ applyTheme();
 renderBells();
 computeNow();            // сначала «текущий момент», потом первая отрисовка
 goToday();
-st.view='day';
-render();
 
 var lastCur=cur?cur.s:null;
 setInterval(function(){

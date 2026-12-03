@@ -9,7 +9,7 @@ function gotoDay(day,pair,idx){
 }
 function gotoWeekParity(w){
   if(w===0) return;
-  var t=startOfDay(nowF()), mon=mondayOf(t);
+  var mon=baseMonday();
   for(var k=0;k<8;k++){
     var m1=mon+k*7*DAY, m2=mon-k*7*DAY;
     if(weekOf(m1)===w){st.mon=m1;break}
@@ -27,8 +27,8 @@ function shiftDay(n){
 }
 function goToday(){
   var t=startOfDay(nowF()), wd=dow(t);
-  if(wd>5){ st.mon=mondayOf(t)+7*DAY; st.day=0 } else { st.mon=mondayOf(t); st.day=wd }
-  st.view='day'; render();
+  st.mon=baseMonday(); st.day=wd>5?0:wd;
+  st.view='day'; st.open=null; render();
 }
 
 /* ── тема ───────────────────────────────────────────────── */
@@ -36,7 +36,7 @@ function applyTheme(){
   var r=document.documentElement;
   if(st.theme==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',st.theme);
   var dark = st.theme==='dark' || (st.theme==='auto' && window.matchMedia && matchMedia('(prefers-color-scheme:dark)').matches);
-  var tc=$('tc'); if(tc) tc.setAttribute('content', dark?'#0f1116':'#f4f5f7');
+  var tc=$('tc'); if(tc) tc.setAttribute('content', dark?'#0e1118':'#f3f5fa');
   $('thm').textContent = st.theme==='auto'?'◐':(st.theme==='dark'?'☾':'☀');
   renderSettings();
 }

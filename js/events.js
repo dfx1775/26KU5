@@ -26,9 +26,10 @@ document.addEventListener('click',function(e){
   if((b=t.closest('.gc'))){ gotoDay(+b.getAttribute('data-gd'),+b.getAttribute('data-gp'),+b.getAttribute('data-gj')); return }
   // результаты поиска
   if((b=t.closest('.res'))){
-    var w=+b.getAttribute('data-sw'), d=+b.getAttribute('data-sd'), i=+b.getAttribute('data-si');
-    if(w) gotoWeekParity(w); else st.mon=mondayOf(startOfDay(nowF()));
-    st.view='day'; st.day=d; st.open=null; render(); window.scrollTo({top:0,behavior:'smooth'});
+    var r=INDEX[+b.getAttribute('data-ix')], mon=baseMonday();
+    if(r.x.w && weekOf(mon)!==r.x.w) mon+=7*DAY;
+    st.mon=mon; st.view='day'; st.day=r.d; st.open=nkey(r.d,r.i,r.x);
+    render(); window.scrollTo({top:0,behavior:'smooth'});
     return
   }
   if((b=t.closest('.acts button'))){
@@ -76,8 +77,9 @@ document.addEventListener('input',function(e){
 document.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if(e.key==='Escape') e.target.blur(); return }
-  if(e.key==='ArrowRight'){ shiftDay(1); e.preventDefault() }
-  else if(e.key==='ArrowLeft'){ shiftDay(-1); e.preventDefault() }
+  if(e.key==='Escape'&&st.open){ st.open=null; render() }
+  else if(e.key==='ArrowRight'){ if(st.view==='week') shiftWeek(1); else shiftDay(1); e.preventDefault() }
+  else if(e.key==='ArrowLeft'){ if(st.view==='week') shiftWeek(-1); else shiftDay(-1); e.preventDefault() }
   else if(e.key==='ArrowDown'){ shiftWeek(1); e.preventDefault() }
   else if(e.key==='ArrowUp'){ shiftWeek(-1); e.preventDefault() }
   else if(e.key==='t'||e.key==='T'||e.key==='е'||e.key==='Е'){ goToday() }
@@ -94,7 +96,9 @@ document.addEventListener('keydown',function(e){
   app.addEventListener('touchend',function(e){
     if(!ok||e.target.closest('input,textarea,.gridwrap')) return;
     var t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
-    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.8) shiftDay(dx<0?1:-1);
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.8){
+      if(st.view==='day') shiftDay(dx<0?1:-1); else if(st.view==='week') shiftWeek(dx<0?1:-1);
+    }
   },{passive:true});
 })();
 
