@@ -24,10 +24,10 @@
     if(navigator.standalone) document.documentElement.classList.add('ios-app');
   })();
 </script>
-<link id="styles" rel="stylesheet" href="css/style.css?v=6">
+<link id="styles" rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
-<div id="loadError" hidden role="alert" style="padding:16px;background:#fff2cc;color:#231f14">Не удалось загрузить расписание. <a style="color:#164d90" href="?v=6">Обновить страницу</a></div>
+<div id="loadError" hidden role="alert" style="padding:16px;background:#fff2cc;color:#231f14">Не удалось загрузить расписание. <a style="color:#164d90" href="?v=7">Обновить страницу</a></div>
 <script>
   window.addEventListener("load", function(){
     if(!document.getElementById("dy").children.length || !document.getElementById("styles").sheet){
@@ -56,7 +56,7 @@
     </label>
     <div class="weekControls"><button id="prevW" aria-label="Предыдущая неделя"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button id="nextW" aria-label="Следующая неделя"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
   </div>
-  <div id="strip"><div id="dy"></div></div>
+  <div id="strip"><span id="selection" aria-hidden="true"></span><div id="dy"></div></div>
   <div class="caption">
     <h2 id="dayInfo" aria-live="polite"></h2>
     <button id="todayBtn">Сегодня</button>
@@ -119,13 +119,14 @@
 </dialog>
 </main>
 
-<script src="js/data.js?v=6"></script>
-<script src="js/subjects.js?v=6"></script>
-<script src="js/time.js?v=6"></script>
-<script src="js/state.js?v=6"></script>
-<script src="js/render.js?v=6"></script>
-<script src="js/actions.js?v=6"></script>
-<script src="js/events.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/data.js?v=7"></script>
+<script src="js/subjects.js?v=7"></script>
+<script src="js/time.js?v=7"></script>
+<script src="js/state.js?v=7"></script>
+<script src="js/render.js?v=7"></script>
+<script src="js/actions.js?v=7"></script>
+<script src="js/motion.js?v=7"></script>
+<script src="js/events.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>

@@ -67,8 +67,6 @@ option{background:var(--bg)}
 .dbtn{width:min(100%,52px);display:grid;justify-items:center;gap:5px;color:var(--sub);font-size:14px;font-weight:500;padding:10px 0;border-radius:22px}
 .dbtn b{font-weight:600;font-size:18px;color:var(--ink)}
 .dbtn[aria-current],.dbtn[aria-current] b{color:var(--blue)}
-.dbtn[aria-pressed=true]{color:var(--bg);background:var(--ink)}
-.dbtn[aria-pressed=true] b{color:inherit}
 .caption{margin:20px 0 6px;min-height:44px;justify-content:space-between;gap:12px}
 h2{font-size:19px;letter-spacing:-.55px;font-weight:650}
 #todayBtn,#cancel,.acts button{font-size:14px;color:var(--blue);font-weight:550}
@@ -188,8 +186,42 @@ dialog p{font-size:14px;color:var(--sub);margin-top:10px}
   :root{--dock:calc(58px + var(--safe-b))}
   #tabs button{flex-direction:row;gap:8px}
 }
+/* Курсор дня движется независимо от подписей и области нажатия. */
+body{overflow-x:clip}
+#strip{position:relative}
+#selection{
+  position:absolute;inset:0 auto 0 0;width:calc(100% / 7);
+  display:grid;justify-items:center;pointer-events:none;
+}
+#selection::before{
+  content:"";width:min(100%,52px);border-radius:22px;background:#bcd1ff;
+}
+[data-theme=dark] #selection::before{background:#324875}
+#dy{position:relative}
+.dbtn[aria-pressed=true]{color:#173b9f;font-weight:650}
+[data-theme=dark] .dbtn[aria-pressed=true]{color:#f3f6ff}
+.dbtn[aria-pressed=true] b{color:inherit;font-weight:700}
+@media(max-width:600px),(pointer:coarse) and (max-height:520px){
+  #selection::before{width:min(94%,46px)}
+}
 @media(prefers-reduced-motion:no-preference){
-  button{transition:opacity .12s}
-  dialog[open],.det{animation:appear .18s ease-out}
-  @keyframes appear{from{opacity:0;transform:translateY(10px)}}
+  #selection{transition:transform .28s cubic-bezier(.22,.82,.22,1)}
+  button{transition:opacity .12s,transform .15s ease-out}
+  .dbtn:active,.icon:active,#tabs button:active,#prevW:active,#nextW:active,.sbtn:active{transform:scale(.91)}
+  .lesson:active,.gc:active,#upcoming:active,.res:active{transform:scale(.985)}
+  .now .time:after{animation:progress-in .35s ease-out;transform-origin:left}
+  .status:before{animation:pulse 2.5s ease-in-out infinite}
+  dialog[open]:not(.closing){animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+  dialog[open]::backdrop{animation:fade .2s ease-out}
+  dialog.closing::backdrop{animation:fade-out .175s ease-in forwards}
+  dialog.closing{pointer-events:none}
+  @media(max-width:600px),(pointer:coarse) and (max-height:520px){
+    dialog[open]:not(.closing){animation:sheet .31s cubic-bezier(.18,.84,.2,1)}
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+  @keyframes sheet{from{transform:translateY(100%)}}
+  @keyframes fade{from{opacity:0}}
+  @keyframes fade-out{to{opacity:0}}
+  @keyframes progress-in{from{transform:scaleX(0)}}
+  @keyframes pulse{50%{opacity:.52;transform:scale(.82)}}
 }

@@ -192,5 +192,6 @@ function render(){
   if(st.view==='week') renderWeek();
   if(st.view==='search') renderSearch();
   renderSettings(); paintStatus();
+  animateSchedule();
 }
 
