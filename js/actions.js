@@ -1,34 +1,27 @@
 "use strict";
 /* ── переходы ───────────────────────────────────────────── */
 function gotoDay(day,pair,idx){
-  st.mon=mondayOf(st.mon+day*DAY); st.day=day; st.view='day'; st.open=null;
+  st.day=day; st.view='day'; st.open=null;
   var it=items(day,pair,weekOf(st.mon+day*DAY));
   if(it.length) st.open=nkey(day,pair,it[Math.min(idx||0,it.length-1)]);          // раскрыть ту самую пару из сетки
   render();
-  window.scrollTo({top:0,behavior:'smooth'});
+  revealLesson();
 }
-function gotoWeekParity(w){
-  if(w===0) return;
-  var mon=baseMonday();
-  for(var k=0;k<8;k++){
-    var m1=mon+k*7*DAY, m2=mon-k*7*DAY;
-    if(weekOf(m1)===w){st.mon=m1;break}
-    if(weekOf(m2)===w){st.mon=m2;break}
-  }
-  render();
+function revealLesson(){
+  var button=document.querySelector('.lesson[aria-expanded="true"]');
+  if(button){ button.focus({preventScroll:true}); button.scrollIntoView({block:'center'}) }
 }
-function shiftWeek(n){ st.mon+=n*7*DAY; render() }
+function shiftWeek(n){ st.open=null; st.mon+=n*7*DAY; render() }
 function shiftDay(n){
-  var d=st.day+n;
-  if(d<0){ st.mon-=7*DAY; st.day=5 }
-  else if(d>5){ st.mon+=7*DAY; st.day=0 }
-  else st.day=d;
+  var ds=selDate()+n*DAY;
+  st.mon=mondayOf(ds); st.day=dow(ds); st.open=null;
   render();
 }
 function goToday(){
-  var t=startOfDay(nowF()), wd=dow(t);
-  st.mon=baseMonday(); st.day=wd>5?0:wd;
-  st.view='day'; st.open=null; render();
+  var t=startOfDay(nowF());
+  st.mon=mondayOf(t); st.day=dow(t);
+  if(st.view!=='week') st.view='day';
+  st.open=null; render();
 }
 
 /* ── тема ───────────────────────────────────────────────── */
@@ -36,8 +29,9 @@ function applyTheme(){
   var r=document.documentElement;
   if(st.theme==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',st.theme);
   var dark = st.theme==='dark' || (st.theme==='auto' && window.matchMedia && matchMedia('(prefers-color-scheme:dark)').matches);
-  var tc=$('tc'); if(tc) tc.setAttribute('content', dark?'#0e1118':'#f3f5fa');
+  var tc=$('tc'); if(tc) tc.setAttribute('content', dark?'#141b1a':'#f5f6f3');
   $('thm').textContent = st.theme==='auto'?'◐':(st.theme==='dark'?'☾':'☀');
+  $('thm').title='Тема: '+({auto:'системная',dark:'тёмная',light:'светлая'})[st.theme];
   renderSettings();
 }
 function cycleTheme(){
@@ -73,7 +67,7 @@ function copyText(txt,btn){
   function fallback(){
     var ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
     document.body.appendChild(ta); ta.select();
-    try{document.execCommand('copy'); done()}catch(e){ alert('Не удалось скопировать:\n\n'+txt) }
+    try{if(!document.execCommand('copy')) throw Error(); done()}catch(e){ alert('Не удалось скопировать:\n\n'+txt) }
     document.body.removeChild(ta);
   }
 }

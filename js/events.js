@@ -2,8 +2,7 @@
 /* ── события ────────────────────────────────────────────── */
 document.addEventListener('click',function(e){
   var t=e.target, b;
-  if((b=t.closest('#wk .chip'))){ gotoWeekParity(+b.getAttribute('data-w')); return }
-  if((b=t.closest('#dy .dbtn'))){ st.day=+b.getAttribute('data-d'); st.open=null; render(); return }
+  if((b=t.closest('#dy .dbtn'))){ st.day=+b.getAttribute('data-d'); st.open=null; render(); $('dy').children[st.day].focus({preventScroll:true}); return }
   if((b=t.closest('#tabs button'))){ st.view=b.getAttribute('data-v'); render();
     if(st.view==='search') setTimeout(function(){$('q').focus()},30); return }
   if(t.closest('#prevW')){ shiftWeek(-1); return }
@@ -19,7 +18,7 @@ document.addEventListener('click',function(e){
   if(t.closest('#rst')){
     if(confirm('Удалить все заметки и настройки?')){
       notes={}; saveNotes(notes); st.sub=0; st.theme='auto'; st.notify=false;
-      save('sub',0); save('theme','auto'); save('notify','0'); applyTheme(); render();
+      save('sub',0); save('theme','auto'); save('notify','0'); st.open=null; computeNow(); applyTheme(); render();
     } return
   }
   // сетка недели
@@ -29,11 +28,11 @@ document.addEventListener('click',function(e){
     var r=INDEX[+b.getAttribute('data-ix')], mon=baseMonday();
     if(r.x.w && weekOf(mon)!==r.x.w) mon+=7*DAY;
     st.mon=mon; st.view='day'; st.day=r.d; st.open=nkey(r.d,r.i,r.x);
-    render(); window.scrollTo({top:0,behavior:'smooth'});
+    render(); revealLesson();
     return
   }
   if((b=t.closest('.acts button'))){
-    var act=b.getAttribute('data-act'), box=b.closest('.det'), les=b.closest('.les');
+    var act=b.getAttribute('data-act'), les=b.closest('.les');
     var k=les.getAttribute('data-k');
     if(act==='close'){ st.open=null; renderList(); }
     if(act==='copy'){
@@ -45,16 +44,17 @@ document.addEventListener('click',function(e){
         b);
     }
     if(act==='search'){
-      var p2=keyParts(k); st.view='search'; st.q=p2.title; $('q').value=p2.title; render();
+      var p2=keyParts(k); st.view='search'; st.q=p2.title; $('q').value=p2.title; render(); $('q').focus();
     }
     return
   }
   // раскрытие пары
-  if((b=t.closest('.les'))){
-    if(t.closest('[data-stop]')||t.closest('textarea')||t.closest('.acts button')) return;
+  if((b=t.closest('.lesson'))){
+    b=b.closest('.les');
     var k=b.getAttribute('data-k');
     st.open = st.open===k?null:k;
-    renderList(); paintHero(); return
+    renderList(); paintHero();
+    Array.from(document.querySelectorAll('.les')).find(function(el){return el.dataset.k===k}).querySelector('button').focus({preventScroll:true}); return
   }
 },false);
 
@@ -65,18 +65,16 @@ document.addEventListener('input',function(e){
     var k=t.getAttribute('data-note');
     if(t.value.trim()) notes[k]=t.value; else delete notes[k];
     saveNotes(notes);
-    var les=t.closest('.les'), nb=les.querySelector('.nb'), det=les.querySelector('.det');
-    if(det) return;                                    // карточка раскрыта — превью не нужно
-    if(t.value.trim()){
-      if(!nb){ nb=document.createElement('div'); nb.className='nb'; les.appendChild(nb) }
-      nb.textContent='📝 '+t.value;
-    } else if(nb) nb.remove();
+
   }
 },false);
 
+$('group').addEventListener('change',function(){setSub(+this.value)});
+
 document.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if(e.key==='Escape') e.target.blur(); return }
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if(e.key==='Escape') e.target.blur(); return }
+  if(st.view==='search' && e.key.startsWith('Arrow')) return;
   if(e.key==='Escape'&&st.open){ st.open=null; render() }
   else if(e.key==='ArrowRight'){ if(st.view==='week') shiftWeek(1); else shiftDay(1); e.preventDefault() }
   else if(e.key==='ArrowLeft'){ if(st.view==='week') shiftWeek(-1); else shiftDay(-1); e.preventDefault() }

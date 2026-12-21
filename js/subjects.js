@@ -37,8 +37,7 @@ function roomLabel(r){
   if(!r) return '';
   return /^\d/.test(r) ? 'ауд. '+r : r;
 }
-/* ключ заметки: день:пара:предмет:преподаватель (предмет может содержать «:») */
 function keyParts(k){
-  var a=k.indexOf(':'), b=k.indexOf(':',a+1), c=k.lastIndexOf(':');
-  return {d:+k.slice(0,a), i:+k.slice(a+1,b), title:k.slice(b+1,c), teacher:k.slice(c+1)};
+  var parts=k.split(':');
+  return {d:+parts[0],i:+parts[1],title:parts.slice(2,-3).join(':')};
 }
