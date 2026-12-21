@@ -27,16 +27,10 @@ function goToday(){
 /* ── тема ───────────────────────────────────────────────── */
 function applyTheme(){
   var r=document.documentElement;
-  if(st.theme==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',st.theme);
-  var dark = st.theme==='dark' || (st.theme==='auto' && window.matchMedia && matchMedia('(prefers-color-scheme:dark)').matches);
-  var tc=$('tc'); if(tc) tc.setAttribute('content', dark?'#141b1a':'#f5f6f3');
-  $('thm').textContent = st.theme==='auto'?'◐':(st.theme==='dark'?'☾':'☀');
-  $('thm').title='Тема: '+({auto:'системная',dark:'тёмная',light:'светлая'})[st.theme];
+  var dark=st.theme==='dark'||(st.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+  r.dataset.theme=dark?'dark':'light';
+  $('tc').content=dark?'#121315':'#ffffff';
   renderSettings();
-}
-function cycleTheme(){
-  st.theme = st.theme==='auto'?'light':(st.theme==='light'?'dark':'auto');
-  save('theme',st.theme); applyTheme();
 }
 
 /* ── уведомления ────────────────────────────────────────── */

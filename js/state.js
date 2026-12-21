@@ -52,17 +52,17 @@ function desc(l){return l.it.map(flat).join('  /  ')}
 function selDate(){return st.mon+st.day*DAY}
 
 /* ── текущий момент ─────────────────────────────────────── */
-var cur=null,nxt=null,cntToday=0,todayDs=0,endedToday=false;
+var cur=null,nxt=null,todayDs=0;
 function computeNow(){
   var f=nowF(); todayDs=startOfDay(f);
-  cur=null;nxt=null;cntToday=0;endedToday=false;
+  cur=null;nxt=null;
   for(var k=0;k<21;k++){
     var ds0=todayDs+k*DAY, day=lessonsOf(ds0);
     for(var j=0;j<day.length;j++){
       var l=day[j];
       if(f>=l.s&&f<l.e) cur=l;
       else if(l.s>f && !nxt) nxt=l;
-      if(k===0){ cntToday++; if(l.e<=f) endedToday=true }
+
     }
     if(nxt) break;
   }

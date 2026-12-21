@@ -2,15 +2,28 @@
 /* ── события ────────────────────────────────────────────── */
 document.addEventListener('click',function(e){
   var t=e.target, b;
-  if((b=t.closest('#dy .dbtn'))){ st.day=+b.getAttribute('data-d'); st.open=null; render(); $('dy').children[st.day].focus({preventScroll:true}); return }
-  if((b=t.closest('#tabs button'))){ st.view=b.getAttribute('data-v'); render();
-    if(st.view==='search') setTimeout(function(){$('q').focus()},30); return }
+  if((b=t.closest('[data-d]'))){
+    st.day=+b.dataset.d; st.view='day'; st.open=null; render();
+    $('dy').children[st.day].focus({preventScroll:true});
+    if(!b.classList.contains('dbtn')) window.scrollTo(0,0);
+    return;
+  }
+  if(t.closest('[data-v="search"]')){ openSearch(); return }
+  if(t.closest('#cancel')){ closeSearch(); return }
+  if(t.closest('#settings')){ $('set').showModal(); return }
+  if(t.closest('#bellBtn')){ $('bells').showModal(); return }
+  if((b=t.closest('[data-dismiss]'))){ b.closest('dialog').close(); return }
+  if(t.tagName==='DIALOG'){
+    var r=t.getBoundingClientRect();
+    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) t.close();
+    return;
+  }
+  if((b=t.closest('#tabs button'))){ st.view=b.dataset.v; render(); return }
+  if(t.closest('#upcoming') && nxt){ showDate(nxt.ds); window.scrollTo(0,0); return }
   if(t.closest('#prevW')){ shiftWeek(-1); return }
   if(t.closest('#nextW')){ shiftWeek(1); return }
   if(t.closest('#todayBtn')){ goToday(); return }
-  if(t.closest('#thm')){ cycleTheme(); return }
   if((b=t.closest('#set [data-th]'))){ st.theme=b.getAttribute('data-th'); save('theme',st.theme); applyTheme(); return }
-  if((b=t.closest('#set [data-sub]'))){ setSub(+b.getAttribute('data-sub')); return }
   if(t.closest('#ntf')){ toggleNotify(); return }
   if(t.closest('#exp')){
     copyText(JSON.stringify({notes:notes,theme:st.theme,sub:st.sub},null,2), t.closest('#exp')); return
@@ -25,26 +38,26 @@ document.addEventListener('click',function(e){
   if((b=t.closest('.gc'))){ gotoDay(+b.getAttribute('data-gd'),+b.getAttribute('data-gp'),+b.getAttribute('data-gj')); return }
   // результаты поиска
   if((b=t.closest('.res'))){
-    var r=INDEX[+b.getAttribute('data-ix')], mon=baseMonday();
-    if(r.x.w && weekOf(mon)!==r.x.w) mon+=7*DAY;
-    st.mon=mon; st.view='day'; st.day=r.d; st.open=nkey(r.d,r.i,r.x);
+    var result=INDEX[+b.dataset.ix];
+    var ds=+b.dataset.date;
+    st.mon=mondayOf(ds); st.view='day'; st.day=result.d; st.open=nkey(result.d,result.i,result.x);
     render(); revealLesson();
     return
   }
   if((b=t.closest('.acts button'))){
     var act=b.getAttribute('data-act'), les=b.closest('.les');
     var k=les.getAttribute('data-k');
-    if(act==='close'){ st.open=null; renderList(); }
+    if(act==='close'){ st.open=null; renderList(); paintStatus(); }
     if(act==='copy'){
       var kp=keyParts(k), dd=kp.d, ii=kp.i;
       var found=null;
       S[dd][ii].forEach(function(x){ if(nkey(dd,ii,x)===k) found=x });
       if(found) copyText(found.title+' — '+(found.teacher||'—')+(found.room?', '+roomLabel(found.room):'')+'\n'+
-        DN[dd]+', '+(ii+1)+' пара, '+hm(T[ii][0],T[ii][1])+'–'+hm(Math.floor((T[ii][0]*60+T[ii][1]+PAIR)/60),(T[ii][0]*60+T[ii][1]+PAIR)%60),
+        fmtFull(selDate())+', '+(ii+1)+' пара, '+hm(T[ii][0],T[ii][1])+'–'+hm(Math.floor((T[ii][0]*60+T[ii][1]+PAIR)/60),(T[ii][0]*60+T[ii][1]+PAIR)%60),
         b);
     }
     if(act==='search'){
-      var p2=keyParts(k); st.view='search'; st.q=p2.title; $('q').value=p2.title; render(); $('q').focus();
+      var p2=keyParts(k); st.q=p2.title; $('q').value=p2.title; openSearch();
     }
     return
   }
@@ -53,7 +66,7 @@ document.addEventListener('click',function(e){
     b=b.closest('.les');
     var k=b.getAttribute('data-k');
     st.open = st.open===k?null:k;
-    renderList(); paintHero();
+    renderList(); paintStatus();
     Array.from(document.querySelectorAll('.les')).find(function(el){return el.dataset.k===k}).querySelector('button').focus({preventScroll:true}); return
   }
 },false);
@@ -69,9 +82,29 @@ document.addEventListener('input',function(e){
   }
 },false);
 
+function showDate(ds){
+  st.mon=mondayOf(ds); st.day=dow(ds); st.view='day'; st.open=null; render();
+}
+$('dateInput').addEventListener('change',function(){
+  if(Number.isFinite(this.valueAsNumber)) showDate(this.valueAsNumber);
+});
+$('dateInput').addEventListener('click',function(){
+  if(this.showPicker) { try{this.showPicker()}catch(e){} }
+});
+var previousView='day';
+function openSearch(){
+  if(st.view!=='search') previousView=st.view;
+  st.view='search'; render(); $('q').focus();
+}
+function closeSearch(){
+  st.view=previousView; render();
+  document.querySelector('[data-v="search"]').focus();
+}
 $('group').addEventListener('change',function(){setSub(+this.value)});
 
 document.addEventListener('keydown',function(e){
+  if(document.querySelector('dialog[open]')) return;
+  if(st.view==='search' && e.key==='Escape'){ e.preventDefault(); closeSearch(); return }
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if(e.key==='Escape') e.target.blur(); return }
   if(st.view==='search' && e.key.startsWith('Arrow')) return;
@@ -81,7 +114,7 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='ArrowDown'){ shiftWeek(1); e.preventDefault() }
   else if(e.key==='ArrowUp'){ shiftWeek(-1); e.preventDefault() }
   else if(e.key==='t'||e.key==='T'||e.key==='е'||e.key==='Е'){ goToday() }
-  else if(e.key==='/'){ st.view='search'; render(); $('q').focus(); e.preventDefault() }
+  else if(e.key==='/'){ openSearch(); e.preventDefault() }
 });
 
 /* свайпы */
@@ -92,10 +125,11 @@ document.addEventListener('keydown',function(e){
     x0=e.touches[0].clientX; y0=e.touches[0].clientY; ok=true;
   },{passive:true});
   app.addEventListener('touchend',function(e){
-    if(!ok||e.target.closest('input,textarea,.gridwrap')) return;
+    if(!ok||e.target.closest('input,textarea,select,dialog')) return;
     var t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.8){
-      if(st.view==='day') shiftDay(dx<0?1:-1); else if(st.view==='week') shiftWeek(dx<0?1:-1);
+      if(st.view==='week'||e.target.closest('#strip')) shiftWeek(dx<0?1:-1);
+      else if(st.view==='day') shiftDay(dx<0?1:-1);
     }
   },{passive:true});
 })();

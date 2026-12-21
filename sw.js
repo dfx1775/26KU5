@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = '4';
+const VERSION = '5';
 const CACHE = 'r26-v' + VERSION;
 const assets = [
   'css/style.css', 'js/data.js', 'js/subjects.js', 'js/time.js', 'js/state.js',

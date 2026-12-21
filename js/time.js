@@ -19,6 +19,23 @@ function fmtRemain(ms){
   return (d?d+' д ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(s);
 }
 var DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-/* понедельник «текущей» учебной недели: в воскресенье — уже следующей */
-function baseMonday(){var t=startOfDay(nowF());return mondayOf(t)+(dow(t)>5?7*DAY:0)}
 
+var days=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+var months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function dateTitle(ds){
+  var d=new Date(ds);
+  return d.getUTCDate()+' '+months[d.getUTCMonth()];
+}
+function weekTitle(mon){
+  var end=mon+6*DAY;
+  if(new Date(mon).getUTCMonth()===new Date(end).getUTCMonth()){
+    return new Date(mon).getUTCDate()+'–'+dateTitle(end);
+  }
+  return fmtD(mon)+' – '+fmtD(end);
+}
+function relativeDate(ds){
+  if(ds===todayDs) return 'Сегодня';
+  if(ds===todayDs+DAY) return 'Завтра';
+  if(ds===todayDs-DAY) return 'Вчера';
+  return fmtFull(ds);
+}

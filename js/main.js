@@ -16,10 +16,10 @@ setInterval(function(){
       goToday();
       return;
     }
-    if(before!==todayDs){renderDays();renderNav()}
+    if(before!==todayDs){renderNav()}
     if(st.view==='week') renderWeek();
   }
-  paintHero();
+  paintStatus();
 },1000);
 
 /* офлайн-режим (только по http/https) */
