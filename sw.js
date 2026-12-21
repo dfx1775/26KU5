@@ -1,11 +1,11 @@
 "use strict";
-const VERSION = '5';
+const VERSION = '6';
 const CACHE = 'r26-v' + VERSION;
 const assets = [
   'css/style.css', 'js/data.js', 'js/subjects.js', 'js/time.js', 'js/state.js',
   'js/render.js', 'js/actions.js', 'js/events.js', 'js/main.js'
 ].map(path => path + '?v=' + VERSION);
-const files = assets.concat(['manifest.webmanifest', 'icon.svg']);
+const files = assets.concat(['manifest.webmanifest', 'icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const scope = self.registration.scope;
 const urls = new Set(files.map(path => new URL(path, scope).href));
 

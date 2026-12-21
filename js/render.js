@@ -41,7 +41,7 @@ function renderNav(){
   var ds=selDate(), weekly=st.view==='week';
   var date=weekly?st.mon:ds;
   $('dateTitle').textContent=weekly?weekTitle(st.mon):dateTitle(ds);
-  $('dateInput').valueAsNumber=date;
+  $('dateInput').value=new Date(date).toISOString().slice(0,10);
   $('dy').innerHTML=days.map(function(name,i){
     var day=st.mon+i*DAY;
     return '<button aria-label="'+name+', '+dateTitle(day)+'" aria-pressed="'+(!weekly&&i===st.day)+'" '+
@@ -54,7 +54,7 @@ function renderNav(){
     title=offset===0?'Эта неделя':offset===1?'Следующая неделя':offset===-1?'Прошлая неделя':'Расписание';
   } else {
     title=days[st.day];
-    if(Math.abs(ds-todayDs)<=DAY) title=relativeDate(ds)+' · '+title.toLowerCase();
+    if(Math.abs(ds-todayDs)<=DAY) title=relativeDate(ds)+', '+title.toLowerCase();
   }
   var year=new Date(date).getUTCFullYear();
   if(year!==new Date(todayDs).getUTCFullYear()) title+=' · '+year;
@@ -64,7 +64,7 @@ function renderNav(){
 
 function lessonButton(x,d,i){
   var k=nkey(d,i,x), note=notes[k]||'', open=st.open===k;
-  var group=x.g&&!st.sub?x.g+'-я подгруппа':'';
+  var group=x.g&&!st.sub?x.g+'-я подгр.':'';
   var meta=[group,x.teacher,TYPE[x.type]].filter(Boolean).join(' · ');
   return '<div class="les" data-k="'+esc(k)+'">'+
     '<button class="lesson" aria-expanded="'+open+'">'+
@@ -131,7 +131,13 @@ function renderSearch(){
   var start=st.view==='search'&&previousView==='week'?st.mon:selDate();
   var range=fmtD(start)+' – '+fmtD(start+13*DAY);
   var caption='<p class="meta">'+range+' · '+(st.sub?'подгруппа '+st.sub:'обе подгруппы')+'</p>';
-  if(!q){ out.innerHTML=caption; return }
+  if(!q){
+    var subjects=Array.from(new Set(INDEX.filter(r=>!st.sub||!r.x.g||st.sub===r.x.g).map(r=>r.x.title)));
+    out.innerHTML=caption+'<h2>Предметы</h2><div class="suggestions">'+subjects.sort((a,b)=>a.localeCompare(b,'ru')).map(function(title){
+      return '<button data-query="'+esc(title)+'">'+esc(title)+'</button>';
+    }).join('')+'</div>';
+    return;
+  }
   var results=[];
   for(var day=0;day<14;day++){
     var ds=start+day*DAY;
@@ -179,7 +185,7 @@ function render(){
   $('v-search').hidden= st.view!=='search';
   $('navCard').hidden = st.view==='search';
   $('app').dataset.view=st.view;
-  var tb=document.querySelectorAll('#tabs button');
+  var tb=document.querySelectorAll('#tabs [data-v]');
   for(var i=0;i<tb.length;i++) tb[i].setAttribute('aria-pressed',tb[i].dataset.v===st.view);
   renderNav();
   if(st.view==='day') renderList();

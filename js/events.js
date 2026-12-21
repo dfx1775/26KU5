@@ -9,8 +9,11 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.closest('[data-v="search"]')){ openSearch(); return }
+  if((b=t.closest('[data-query]'))){
+    st.q=b.dataset.query; $('q').value=st.q; renderSearch(); return;
+  }
   if(t.closest('#cancel')){ closeSearch(); return }
-  if(t.closest('#settings')){ $('set').showModal(); return }
+  if(t.closest('#settings')){ updateDisplayOptions(); $('set').showModal(); return }
   if(t.closest('#bellBtn')){ $('bells').showModal(); return }
   if((b=t.closest('[data-dismiss]'))){ b.closest('dialog').close(); return }
   if(t.tagName==='DIALOG'){
@@ -18,11 +21,16 @@ document.addEventListener('click',function(e){
     if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) t.close();
     return;
   }
-  if((b=t.closest('#tabs button'))){ st.view=b.dataset.v; render(); return }
+  if((b=t.closest('#tabs [data-v]'))){
+    if(st.view===b.dataset.v && window.scrollY<5) goToday();
+    else { st.view=b.dataset.v; render() }
+    window.scrollTo(0,0);
+    return;
+  }
   if(t.closest('#upcoming') && nxt){ showDate(nxt.ds); window.scrollTo(0,0); return }
   if(t.closest('#prevW')){ shiftWeek(-1); return }
   if(t.closest('#nextW')){ shiftWeek(1); return }
-  if(t.closest('#todayBtn')){ goToday(); return }
+  if(t.closest('#todayBtn')){ goToday(); window.scrollTo(0,0); return }
   if((b=t.closest('#set [data-th]'))){ st.theme=b.getAttribute('data-th'); save('theme',st.theme); applyTheme(); return }
   if(t.closest('#ntf')){ toggleNotify(); return }
   if(t.closest('#exp')){
@@ -67,6 +75,7 @@ document.addEventListener('click',function(e){
     var k=b.getAttribute('data-k');
     st.open = st.open===k?null:k;
     renderList(); paintStatus();
+    if(st.open) document.querySelector('.det').scrollIntoView({block:'nearest'});
     Array.from(document.querySelectorAll('.les')).find(function(el){return el.dataset.k===k}).querySelector('button').focus({preventScroll:true}); return
   }
 },false);
@@ -86,7 +95,8 @@ function showDate(ds){
   st.mon=mondayOf(ds); st.day=dow(ds); st.view='day'; st.open=null; render();
 }
 $('dateInput').addEventListener('change',function(){
-  if(Number.isFinite(this.valueAsNumber)) showDate(this.valueAsNumber);
+  var date=Date.parse(this.value+'T00:00:00Z');
+  if(Number.isFinite(date)) showDate(date);
 });
 $('dateInput').addEventListener('click',function(){
   if(this.showPicker) { try{this.showPicker()}catch(e){} }
@@ -94,11 +104,11 @@ $('dateInput').addEventListener('click',function(){
 var previousView='day';
 function openSearch(){
   if(st.view!=='search') previousView=st.view;
-  st.view='search'; render(); $('q').focus();
+  st.view='search'; render(); window.scrollTo(0,0); $('q').focus();
 }
 function closeSearch(){
   st.view=previousView; render();
-  document.querySelector('[data-v="search"]').focus();
+  document.querySelector('[data-v="'+st.view+'"]').focus({preventScroll:true});
 }
 $('group').addEventListener('change',function(){setSub(+this.value)});
 
@@ -122,13 +132,17 @@ document.addEventListener('keydown',function(e){
   var x0=0,y0=0,ok=false,app=$('app');
   app.addEventListener('touchstart',function(e){
     if(e.touches.length!==1){ok=false;return}
-    x0=e.touches[0].clientX; y0=e.touches[0].clientY; ok=true;
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+    ok=x0>24 && x0<innerWidth-24;
   },{passive:true});
   app.addEventListener('touchend',function(e){
-    if(!ok||e.target.closest('input,textarea,select,dialog')) return;
+    if(!ok||e.target.closest('input,textarea,select,dialog,#tabs')) return;
     var t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.8){
-      if(st.view==='week'||e.target.closest('#strip')) shiftWeek(dx<0?1:-1);
+      if(st.view==='week'||e.target.closest('#strip')){
+        shiftWeek(dx<0?1:-1);
+        if(st.view==='week') window.scrollTo(0,0);
+      }
       else if(st.view==='day') shiftDay(dx<0?1:-1);
     }
   },{passive:true});
@@ -140,3 +154,86 @@ if(window.matchMedia){
   mq.addEventListener?mq.addEventListener('change',on):mq.addListener(on);
 }
 
+
+/* Режимы приложения доступны только по явному нажатию. */
+var installPrompt=null;
+var installed=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+var appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function updateDisplayOptions(){
+  $('fullscreen').hidden=!document.fullscreenEnabled;
+  $('fullscreen').textContent=document.fullscreenElement?'Выйти из полного экрана':'На весь экран';
+  $('install').hidden=installed || !(installPrompt || appleMobile || /Android/.test(navigator.userAgent));
+  $('installHelp').hidden=true;
+  $('displayOptions').hidden=$('fullscreen').hidden && $('install').hidden;
+}
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  installPrompt=e;
+  updateDisplayOptions();
+});
+window.addEventListener('appinstalled',function(){
+  installed=true;
+  installPrompt=null;
+  updateDisplayOptions();
+});
+$('install').addEventListener('click',async function(){
+  if(installPrompt){
+    var prompt=installPrompt;
+    installPrompt=null;
+    try{ await prompt.prompt(); return }catch(e){}
+  }
+  $('installHelp').textContent=appleMobile ?
+    'Откройте страницу в Safari, нажмите «Поделиться» → «На экран Домой». Включите «Открывать как веб-приложение» и нажмите «Добавить».' :
+    'В меню Chrome выберите «Установить приложение» или «Добавить на главный экран».';
+  $('installHelp').hidden=false;
+  $('installHelp').scrollIntoView({block:'nearest'});
+});
+$('fullscreen').addEventListener('click',async function(){
+  $('set').close();
+  try{
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen({navigationUI:'hide'});
+  }catch(e){
+    $('set').showModal();
+    $('installHelp').textContent='Браузер не разрешил полноэкранный режим. Попробуйте открыть расписание с главного экрана.';
+    $('installHelp').hidden=false;
+  }
+});
+
+
+// Если браузер не предоставляет системный календарь, используем три списка.
+if($('dateInput').type!=='date'){
+  var dateButton=document.createElement('button');
+  dateButton.type='button';
+  dateButton.id='chooseDate';
+  dateButton.setAttribute('aria-label','Выбрать дату');
+  $('dateInput').hidden=true;
+  $('dateInput').after(dateButton);
+  dateButton.addEventListener('click',function(){
+    var date=new Date(st.view==='week'?st.mon:selDate());
+    var picker=$('datePicker');
+    var year=$('pickerYear'), month=$('pickerMonth'), day=$('pickerDay');
+    function updateDays(){
+      var last=new Date(Date.UTC(+year.value,+month.value+1,0)).getUTCDate();
+      var selected=day.value||date.getUTCDate();
+      day.replaceChildren();
+      for(var d=1;d<=last;d++) day.add(new Option(d,d));
+      day.value=Math.min(last,+selected);
+    }
+    month.replaceChildren();
+    months.forEach(function(name,i){month.add(new Option(name,i))});
+    month.value=date.getUTCMonth();
+    year.replaceChildren();
+    for(var y=date.getUTCFullYear()-10;y<=date.getUTCFullYear()+10;y++) year.add(new Option(y,y));
+    year.value=date.getUTCFullYear();
+    day.replaceChildren();
+    month.onchange=year.onchange=updateDays;
+    updateDays();
+    picker.showModal();
+  });
+  $('pickDate').addEventListener('click',function(){
+    $('datePicker').close();
+    showDate(Date.UTC(+$('pickerYear').value,+$('pickerMonth').value,+$('pickerDay').value));
+  });
+}
