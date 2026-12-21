@@ -13,9 +13,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="css/style.css">
+<link id="styles" rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
+<div id="loadError" hidden role="alert" style="padding:16px;background:#fff2cc;color:#231f14">Не удалось загрузить расписание. <a style="color:#164d90" href="?v=4">Обновить страницу</a></div>
+<script>
+  window.addEventListener("load", function(){
+    if(!document.getElementById("dy").children.length || !document.getElementById("styles").sheet){
+      document.getElementById("loadError").hidden=false;
+    }
+  });
+</script>
 <main id="app">
 
 <header>
@@ -91,13 +99,13 @@
 <footer>Юриспруденция · Осень 2026 · Время московское</footer>
 </main>
 
-<script src="js/data.js"></script>
-<script src="js/subjects.js"></script>
-<script src="js/time.js"></script>
-<script src="js/state.js"></script>
-<script src="js/render.js"></script>
-<script src="js/actions.js"></script>
-<script src="js/events.js"></script>
-<script src="js/main.js"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/subjects.js?v=4"></script>
+<script src="js/time.js?v=4"></script>
+<script src="js/state.js?v=4"></script>
+<script src="js/render.js?v=4"></script>
+<script src="js/actions.js?v=4"></script>
+<script src="js/events.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>
