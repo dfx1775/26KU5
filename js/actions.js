@@ -29,7 +29,7 @@ function applyTheme(){
   var r=document.documentElement;
   var dark=st.theme==='dark'||(st.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
   r.dataset.theme=dark?'dark':'light';
-  $('tc').content=dark?'#1e2b4a':'#dbe7ff';
+  $('tc').content=dark?'#101117':'#f4f5f9';
   renderSettings();
 }
 

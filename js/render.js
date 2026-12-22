@@ -9,45 +9,75 @@ function clockTime(ds){
   var date=new Date(ds);
   return hm(date.getUTCHours(),date.getUTCMinutes());
 }
+const pin='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+const expand='<svg class="expand" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const check='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
+let focusKey='';
 function paintStatus(){
   if(cur) maybeNotify(cur);
   if(st.view!=='day') return;
-  var today=selDate()===todayDs;
-  var active=cur||nxt;
-  var now=nowF();
-  var nextDay=today && !cur && nxt && nxt.ds!==todayDs;
-  $('upcoming').hidden=!nextDay;
-  if(nextDay){
-    var label=relativeDate(nxt.ds)+' в '+clockTime(nxt.s);
-    var titles=Array.from(new Set(nxt.it.map(x=>x.title)));
-    var text=label+' · через '+fmtRemain(nxt.s-now);
-    var subjects=titles.join(' / ');
-    if($('nextSubjects').textContent!==subjects) $('nextSubjects').textContent=subjects;
-    if($('nextLabel').textContent!==text) $('nextLabel').textContent=text;
+  const lesson=cur||nxt, now=nowF();
+  $('focusLesson').hidden=!lesson;
+  if(!lesson) return;
+  const key=[todayDs,lesson.s,st.sub,!!cur].join('/');
+  if(key!==focusKey){
+    const previous=lessonsOf(todayDs).filter(l=>l.e<=now).pop();
+    const breakTime=!cur&&previous&&lesson.ds===todayDs;
+    const state=cur?'Сейчас · '+(cur.i+1)+'-я пара':breakTime?'Перемена':
+      lesson.ds===todayDs?'Сегодня · первая пара':lesson.ds===todayDs+DAY?'Завтра, '+fmtD(lesson.ds):fmtFull(lesson.ds);
+    $('focusState').textContent=state;
+    $('focusLesson').classList.toggle('inClass',!!cur);
+    $('focusTime').textContent=clockTime(lesson.s)+' – '+clockTime(lesson.e);
+    const sameSubject=lesson.it.length>1&&lesson.it.every(x=>x.title===lesson.it[0].title);
+    $('focusBody').innerHTML=sameSubject?
+      '<strong class="sharedSubject">'+esc(lesson.it[0].title)+'</strong><span class="sharedRooms">'+
+      lesson.it.map(x=>'<span>'+x.g+'-я подгр. <b>'+esc(x.room)+'</b></span>').join('')+'</span>':
+      lesson.it.map(x=>
+      '<span class="focusSubject">'+
+      (lesson.it.length>1?'<span class="groupIndex" aria-label="Подгруппа '+x.g+'">'+x.g+'<small> подгр.</small></span>':'')+
+      '<strong>'+esc(x.title)+'</strong><span class="place">'+pin+esc(x.room)+'</span></span>'+
+      (lesson.it.length===1 && x.teacher?'<span class="focusTeacher">'+esc(x.teacher)+'</span>':'')
+    ).join('');
+    $('timerLabel').textContent=cur?'До конца':'До начала';
+    $('focusLink').textContent='К паре';
+    $('track').hidden=!cur&&!breakTime;
+    $('focusLesson').dataset.start=cur?cur.s:breakTime?previous.e:lesson.s;
+    if(focusKey) enter($('focusBody'),0,8);
+    focusKey=key;
   }
-  document.querySelectorAll('#ls .l').forEach(function(row){
-    var slot=today && active && active.ds===todayDs && active.i===+row.dataset.i;
-    var status=row.querySelector('.status');
-    row.classList.toggle('now',!!slot && !!cur);
-    status.hidden=!slot;
-    if(slot){
-      status.textContent=cur ? 'До конца '+fmtRemain(cur.e-now) : 'Начало через '+fmtRemain(nxt.s-now);
-      if(cur) row.style.setProperty('--progress',Math.max(0,Math.min(100,(now-cur.s)/(cur.e-cur.s)*100))+'%');
-    }
+  const end=cur?lesson.e:lesson.s;
+  $('timer').textContent=fmtRemain(end-now);
+  if(!$('track').hidden){
+    const start=Number($('focusLesson').dataset.start);
+    $('track').firstElementChild.style.transform='scaleX('+Math.min(1,Math.max(0,(now-start)/(end-start)))+')';
+  }
+  $('ls').querySelectorAll('.l').forEach(row=>{
+    const i=+row.dataset.i, ds=selDate();
+    const current=ds===lesson.ds && i===lesson.i;
+    row.classList.toggle('now',current&&!!cur);
+    row.classList.toggle('next',current&&!cur);
+    row.classList.toggle('done',pairEnd(ds,i)<=now);
   });
 }
+function countLabel(n){
+  const mod=n%10;
+  return n+' '+(n%100>=11 && n%100<=14?'пар':mod===1?'пара':mod>=2&&mod<=4?'пары':'пар');
+}
 
-function renderNav(){
-  var ds=selDate(), weekly=st.view==='week';
-  var date=weekly?st.mon:ds;
-  $('dateTitle').textContent=weekly?weekTitle(st.mon):dateTitle(ds);
-  $('dateInput').value=new Date(date).toISOString().slice(0,10);
-  $('dy').innerHTML=days.map(function(name,i){
-    var day=st.mon+i*DAY;
+function weekButtons(mon,weekly){
+  return days.map(function(name,i){
+    var day=mon+i*DAY;
     return '<button aria-label="'+name+', '+dateTitle(day)+'" aria-pressed="'+(!weekly&&i===st.day)+'" '+
       (day===todayDs?'aria-current="date" ':'')+'class="dbtn" data-d="'+i+'">'+
       DN[i]+'<b>'+new Date(day).getUTCDate()+'</b></button>';
   }).join('');
+}
+function renderNav(){
+  var ds=selDate(), weekly=st.view==='week';
+  var date=weekly?st.mon:ds;
+  $('dateTitle').textContent=weekTitle(st.mon);
+  $('dateInput').value=new Date(date).toISOString().slice(0,10);
+  $('dy').innerHTML=weekButtons(st.mon,weekly);
   var offset=(st.mon-mondayOf(todayDs))/(7*DAY);
   var title;
   if(weekly){
@@ -59,40 +89,48 @@ function renderNav(){
   var year=new Date(date).getUTCFullYear();
   if(year!==new Date(todayDs).getUTCFullYear()) title+=' · '+year;
   $('dayInfo').textContent=title;
+  const total=weekly?days.reduce((sum,_,i)=>sum+lessonsOf(st.mon+i*DAY).length,0):lessonsOf(ds).length;
+  $('dayCount').textContent=total?countLabel(total):'';
   $('todayBtn').hidden=weekly?offset===0:ds===todayDs;
 }
 
 function lessonButton(x,d,i){
   var k=nkey(d,i,x), note=notes[k]||'', open=st.open===k;
-  var group=x.g&&!st.sub?x.g+'-я подгр.':'';
-  var meta=[group,x.teacher,TYPE[x.type]].filter(Boolean).join(' · ');
+  var group=x.g&&!st.sub?x.g+'-я подгруппа':'';
+  var meta=[x.teacher,TYPE[x.type]].filter(Boolean).join(' · ');
   return '<div class="les" data-k="'+esc(k)+'">'+
     '<button class="lesson" aria-expanded="'+open+'">'+
-      '<span class="subject">'+esc(x.title)+'</span>'+
-      '<span class="room" aria-label="'+esc(roomLabel(x.room))+'">'+esc(x.room)+'</span>'+
+      '<span class="subject">'+esc(x.title)+'</span>'+expand+
+      '<span class="location"><span class="room">'+pin+esc(roomLabel(x.room))+'</span>'+esc(group)+'</span>'+
       '<span class="meta">'+esc(meta)+'</span>'+
       (note&&!open?'<span class="nb">'+esc(note)+'</span>':'')+
     '</button>'+(open?detail(x,note,k):'')+'</div>';
 }
-function renderList(){
-  var ds=selDate(), lessons=lessonsOf(ds);
-  if(!lessons.length){ $('ls').innerHTML='<p class="empty">Занятий нет</p>'; return }
+function renderList(){ $('ls').innerHTML=listMarkup(selDate()) }
+function listMarkup(ds){
+  var lessons=lessonsOf(ds);
+  if(!lessons.length){
+    let next=ds+DAY;
+    while(next<=ds+14*DAY&&!lessonsOf(next).length) next+=DAY;
+    return '<div class="empty"><h3>Свободный день</h3>'+
+      (next<=ds+14*DAY?'<button class="nextStudy" data-date="'+next+'">Пары на '+dateTitle(next)+' →</button>':'')+'</div>';
+  }
   var html='';
   for(var i=lessons[0].i;i<=lessons[lessons.length-1].i;i++){
-    var list=items(st.day,i,weekOf(ds));
+    var list=items(dow(ds),i,weekOf(ds));
     html+='<div class="l" data-i="'+i+'">'+
       '<div class="time">'+clockTime(pairStart(ds,i))+'<span>'+clockTime(pairEnd(ds,i))+'</span></div>'+
-      '<div class="classes"><div class="status" hidden></div>'+
-      (list.length?list.map(x=>lessonButton(x,st.day,i)).join(''):'<p>Окно</p>')+
+      '<div class="rail" aria-hidden="true"><i>'+check+'</i></div><div class="classes">'+
+      (list.length?list.map(x=>lessonButton(x,dow(ds),i)).join(''):'<p>Окно</p>')+
       '</div></div>';
   }
-  $('ls').innerHTML=html;
+  return html;
 }
 function detail(x,note,k){
   var info=[x.w?'Раз в две недели':'Каждую неделю',x.note,x.g?x.g+'-я подгруппа':'Вся группа'];
   return '<div class="det">'+
     '<div class="meta">'+esc(info.filter(Boolean).join(' · '))+'</div>'+
-    '<textarea aria-label="Заметка к паре" data-note="'+esc(k)+'" placeholder="Заметка к паре">'+esc(note)+'</textarea>'+
+    '<textarea aria-label="Заметка к паре" data-note="'+esc(k)+'" placeholder="Задание или заметка…">'+esc(note)+'</textarea>'+
     '<div class="acts">'+
       '<button data-act="copy">Копировать</button>'+
       '<button data-act="search">Найти предмет</button>'+
@@ -100,22 +138,23 @@ function detail(x,note,k){
     '</div></div>';
 }
 
-function renderWeek(){
-  $('agenda').innerHTML=days.map(function(name,d){
-    var ds=st.mon+d*DAY;
+function renderWeek(){ $('agenda').innerHTML=weekMarkup(st.mon) }
+function weekMarkup(mon){
+  return days.map(function(name,d){
+    var ds=mon+d*DAY;
     var lessons=lessonsOf(ds);
     var html='<section class="weekDay"><h3><button data-d="'+d+'"'+(ds===todayDs?' aria-current="date"':'')+'>'+
-      name+', '+fmtD(ds)+'</button></h3>';
+      name+', '+fmtD(ds)+'<span>'+(lessons.length?countLabel(lessons.length):'')+expand+'</span></button></h3>';
     lessons.forEach(function(l){
       html+='<div class="slot'+(cur && l.s===cur.s?' live':'')+'"><time>'+clockTime(l.s)+'</time><div>';
       l.it.forEach(function(x,j){
         html+='<button class="gc" data-gd="'+d+'" data-gp="'+l.i+'" data-gj="'+j+'">'+
-          '<span>'+esc(x.title)+(x.g&&!st.sub?' <small>('+x.g+')</small>':'')+'</span>'+
+          '<span>'+esc(x.title)+(x.g&&!st.sub?' <small>· подгр. '+x.g+'</small>':'')+'</span>'+
           '<span class="room">'+esc(x.room)+'</span></button>';
       });
       html+='</div></div>';
     });
-    if(!lessons.length) html+='<p>Занятий нет</p>';
+    if(!lessons.length) html+='<p>Свободный день</p>';
     return html+'</section>';
   }).join('');
 }
@@ -166,6 +205,7 @@ function renderBells(){
     return '<div class="bell"><span>'+(i+1)+' пара</span><span>'+
            hm(t[0],t[1])+' – '+hm(Math.floor(e/60),e%60)+'</span></div>';
   }).join('');
+  $('desktopBells').innerHTML=$('bellList').innerHTML;
 }
 function renderSettings(){
   var bs=document.querySelectorAll('#set [data-th]');
@@ -183,6 +223,7 @@ function render(){
   $('v-day').hidden   = st.view!=='day';
   $('v-week').hidden  = st.view!=='week';
   $('v-search').hidden= st.view!=='search';
+  $('liveArea').hidden=st.view!=='day';
   $('navCard').hidden = st.view==='search';
   $('app').dataset.view=st.view;
   var tb=document.querySelectorAll('#tabs [data-v]');

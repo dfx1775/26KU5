@@ -40,12 +40,15 @@ function animateSchedule(){
 
   const panel=$('v-'+st.view);
   if(!before){
-    enter($('navCard'),0,-8);
+    enter($('liveArea'),0,8);
+    enter($('navCard'),0,10,40);
     $('ls').querySelectorAll('.l').forEach((row,i)=>enter(row,0,14,30+i*32));
     return;
   }
   if(before.view!==st.view){
-    enter(panel,0,14);
+    enter(panel,0,12,35);
+    if(st.view==='day') enter($('liveArea'),0,-8);
+    if(st.view==='search') enter($('res'),0,10,50);
     if(before.view==='search') enter($('navCard'),0,-8);
     const icon=document.querySelector('#tabs [aria-pressed="true"] svg');
     if(icon) move(icon,[
@@ -56,7 +59,7 @@ function animateSchedule(){
   if(before.date!==selDate()){
     const direction=Math.sign(selDate()-before.date);
     enter(panel,36*direction,0);
-    enter($('dateTitle'),10*direction,0);
+    if(before.mon!==st.mon) enter($('dateTitle'),10*direction,0);
     enter($('dayInfo'),8*direction,0);
     if(before.mon!==st.mon) enter($('strip'),26*direction,0);
   } else if(before.sub!==st.sub){
@@ -83,6 +86,9 @@ function toggleLesson(key){
     if(!from||Math.abs(from-to)<1) return;
     move(el,[{height:from+'px',overflow:'hidden'},{height:to+'px',overflow:'hidden'}],245);
   });
+  const arrow=selected.querySelector('.expand');
+  const angle=st.open===key?180:0;
+  move(arrow,[{transform:'rotate('+(180-angle)+'deg)'},{transform:'rotate('+angle+'deg)'}],220);
   const detail=selected.querySelector('.det');
   if(detail){
     const animation=enter(detail,0,-6,25);
@@ -120,57 +126,115 @@ document.querySelectorAll('dialog').forEach(dialog=>{
   });
 });
 
-// Горизонтальный жест управляет списком. Вертикальная прокрутка,
-// масштабирование и жест назад у края остаются у браузера.
+// Показываем соседний день уже под пальцем. Макет не участвует
+// в фокусировке и не изменяет выбранную дату до конца жеста.
 (function(){
   let touch=null;
   const app=$('app');
-  function release(restore){
+  const overlay=document.createElement('div');
+  overlay.id='swipePreview';
+  overlay.inert=true;
+  overlay.setAttribute('aria-hidden','true');
+  function clear(){
+    stopMotion(overlay);
+    overlay.remove();
+    overlay.replaceChildren();
+  }
+  function preview(dir){
+    const {el,strip,week}=touch;
+    const rect=el.getBoundingClientRect();
+    const sheet=document.createElement('div');
+    if(strip){
+      sheet.className='dayButtons';
+      sheet.innerHTML=weekButtons(st.mon+dir*7*DAY,true);
+    }else if(week){
+      sheet.className='agenda';
+      sheet.innerHTML=weekMarkup(st.mon+dir*7*DAY);
+    }else{
+      sheet.className='dayList';
+      sheet.innerHTML=listMarkup(selDate()+dir*DAY);
+    }
+    overlay.replaceChildren(sheet);
+    overlay.style.width=rect.width+'px';
+    overlay.style.height=rect.height+'px';
+    overlay.style.left=rect.left-touch.offset+scrollX+'px';
+    overlay.style.top=rect.top+scrollY+'px';
+    document.body.appendChild(overlay);
+    touch.dir=dir;
+  }
+  function reset(){
     if(!touch) return;
-    const {el,offset}=touch;
+    const {el,offset,dir,width}=touch;
     touch=null;
     el.style.removeProperty('transform');
-    if(restore && offset) move(el,[{transform:'translateX('+offset+'px)'},{transform:'none'}],210);
+    if(!offset || !motionEnabled()){ clear(); return }
+    move(el,[{transform:'translateX('+offset+'px)'},{transform:'none'}],235);
+    const restore=move(overlay,[{transform:overlay.style.transform},{transform:'translateX('+dir*width+'px)'}],235);
+    restore.addEventListener('finish',clear);
   }
   app.addEventListener('touchstart',event=>{
-    release(true);
+    reset();
+    clear();
     if(event.touches.length!==1 || st.view==='search') return;
     const start=event.touches[0];
     const strip=event.target.closest('#strip');
     if(!strip && !event.target.closest('#v-day,#v-week')) return;
     if(event.target.closest('textarea,input,select,.det') || start.clientX<=24 || start.clientX>=innerWidth-24) return;
-    touch={x:start.clientX,y:start.clientY,el:strip?$('strip'):$('v-'+st.view),
-      week:!!strip||st.view==='week',offset:0,locked:false};
+    const el=strip||$('v-'+st.view);
+    touch={x:start.clientX,y:start.clientY,el,strip:!!strip,week:!!strip||st.view==='week',
+      width:el.offsetWidth+16,offset:0,locked:false,dir:0,time:event.timeStamp};
   },{passive:true});
   app.addEventListener('touchmove',event=>{
     if(!touch) return;
-    if(event.touches.length!==1){ release(true); return }
+    if(event.touches.length!==1){reset();return}
     const dx=event.touches[0].clientX-touch.x;
     const dy=event.touches[0].clientY-touch.y;
     if(!touch.locked){
       if(Math.max(Math.abs(dx),Math.abs(dy))<8) return;
-      if(Math.abs(dx)<Math.abs(dy)*1.5){ release(false); return }
+      if(Math.abs(dx)<Math.abs(dy)*1.5){reset();return}
       touch.locked=true;
       stopMotion(touch.el);
     }
-    if(motionEnabled()){
-      touch.offset=58*Math.tanh(dx/132);
-      touch.el.style.transform='translate3d('+touch.offset+'px,0,0)';
-    }
+    if(!motionEnabled()) return;
+    const dir=dx<0?1:-1;
+    if(dir!==touch.dir) preview(dir);
+    touch.offset=-dir*Math.min(Math.abs(dx),touch.width);
+    touch.el.style.transform='translate3d('+touch.offset+'px,0,0)';
+    overlay.style.transform='translate3d('+(touch.offset+dir*touch.width)+'px,0,0)';
   },{passive:true});
-  app.addEventListener('touchcancel',()=>release(true),{passive:true});
+  app.addEventListener('touchcancel',reset,{passive:true});
   app.addEventListener('touchend',event=>{
     if(!touch) return;
-    const {x,y,week,locked}=touch;
+    const {x,y,el,offset,width,week,locked,time}=touch;
     const dx=event.changedTouches[0].clientX-x;
     const dy=event.changedTouches[0].clientY-y;
-    if(!locked || Math.abs(dx)<56 || Math.abs(dx)<Math.abs(dy)*1.5){
-      release(true); return;
+    const threshold=event.timeStamp-time<260?48:Math.min(96,width*.24);
+    if(!locked || Math.abs(dx)<threshold || Math.abs(dx)<Math.abs(dy)*1.5){
+      reset(); return;
     }
-    release(false);
     if(event.cancelable) event.preventDefault();
-    if(week) shiftWeek(dx<0?1:-1);
-    else shiftDay(dx<0?1:-1);
+    const dir=dx<0?1:-1;
+    // Оставляем уходящий лист видимым, пока соседний занимает его место.
+    const outgoing=offset && motionEnabled()?(el.id==='strip'?$('dy'):el.firstElementChild).cloneNode(true):null;
+    const rect=el.getBoundingClientRect();
+    touch=null;
+    el.style.removeProperty('transform');
+    clear();
+    if(week) shiftWeek(dir);
+    else shiftDay(dir);
     if(st.view==='week') window.scrollTo(0,0);
+    if(outgoing && motionEnabled()){
+      outgoing.removeAttribute('id');
+      outgoing.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+      const remaining=dir*width+offset;
+      const duration=165+Math.min(1,Math.abs(remaining)/width)*130;
+      move(el,[{transform:'translateX('+remaining+'px)'},{transform:'none'}],duration);
+      if(st.view==='week' && rect.top<0) return;
+      overlay.replaceChildren(outgoing);
+      overlay.style.transform='translateX('+offset+'px)';
+      document.body.appendChild(overlay);
+      const exit=move(overlay,[{transform:overlay.style.transform},{transform:'translateX('+(-dir*width)+'px)'}],duration);
+      exit.addEventListener('finish',clear);
+    }
   },{passive:false});
 })();

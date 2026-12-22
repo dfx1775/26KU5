@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#dbe7ff" id="tc">
+<meta name="theme-color" content="#f4f5f9" id="tc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,14 +20,14 @@
     try{ theme=localStorage.getItem('r26.theme') }catch(e){}
     var dark=theme==='dark'||(theme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
     document.documentElement.dataset.theme=dark?'dark':'light';
-    document.getElementById('tc').content=dark?'#1e2b4a':'#dbe7ff';
+    document.getElementById('tc').content=dark?'#101117':'#f4f5f9';
     if(navigator.standalone) document.documentElement.classList.add('ios-app');
   })();
 </script>
-<link id="styles" rel="stylesheet" href="css/style.css?v=7">
+<link id="styles" rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
-<div id="loadError" hidden role="alert" style="padding:16px;background:#fff2cc;color:#231f14">Не удалось загрузить расписание. <a style="color:#164d90" href="?v=7">Обновить страницу</a></div>
+<div id="loadError" hidden role="alert" style="padding:16px;background:#fff2cc;color:#231f14">Не удалось загрузить расписание. <a style="color:#164d90" href="?v=8">Обновить страницу</a></div>
 <script>
   window.addEventListener("load", function(){
     if(!document.getElementById("dy").children.length || !document.getElementById("styles").sheet){
@@ -38,7 +38,7 @@
 <main id="app">
 
 <header>
-  <h1>26КЮ5</h1>
+  <h1><img src="icon.svg" width="30" height="30" alt="">26КЮ5</h1>
   <label class="picker">
     <select id="group" aria-label="Подгруппа">
       <option value="0">Обе подгруппы</option>
@@ -46,30 +46,68 @@
       <option value="2">Подгруппа 2</option>
     </select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </label>
-  <button class="icon" id="settings" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
+  <button class="icon" id="settings" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.7 2.4 2 .9 2.3-1.1 2.8 3.4-1.6 2 .2 2.4 1.8 1.8-1.9 4-2.6-.4-1.9 1.4-.2 2.6-4.4.7-1-2.3-2.2-.8-2.2 1.2-3-3.1 1.4-2.2-.4-2.3L1.7 11 3 6.9l2.7.1 1.8-1.6V3.1Z" transform="translate(1 1) scale(.91)"/><circle cx="12" cy="12" r="3.3"/></svg></button>
 </header>
+<aside id="liveArea" aria-label="Ближайшее занятие">
+  <button id="focusLesson" hidden>
+    <svg id="waves" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M80 200 C 298 158 160 48 356 6"/>
+      <path d="M86 200 C 296 161 166 46 356 11"/>
+      <path d="M92 200 C 294 164 172 44 356 16"/>
+      <path d="M98 200 C 292 167 178 42 356 21"/>
+      <path d="M104 200 C 290 170 184 40 356 26"/>
+      <path d="M110 200 C 288 173 190 38 356 31"/>
+      <path d="M116 200 C 286 176 196 36 356 36"/>
+      <path d="M122 200 C 284 179 202 34 356 41"/>
+      <path d="M128 200 C 282 182 208 32 356 46"/>
+      <path d="M134 200 C 280 185 214 30 356 51"/>
+      <path d="M140 200 C 278 188 220 28 356 56"/>
+      <path d="M146 200 C 276 191 226 26 356 61"/>
+      <path d="M152 200 C 274 194 232 24 356 66"/>
+      <path d="M158 200 C 272 197 238 22 356 71"/>
+      <path d="M164 200 C 270 200 244 20 356 76"/>
+      <path d="M170 200 C 268 203 250 18 356 81"/>
+      <path d="M176 200 C 266 206 256 16 356 86"/>
+      <path d="M182 200 C 264 209 262 14 356 91"/>
+      <path d="M188 200 C 262 212 268 12 356 96"/>
+      <path d="M194 200 C 260 215 274 10 356 101"/>
+      <path d="M200 200 C 258 218 280 8 356 106"/>
+      <path d="M206 200 C 256 221 286 6 356 111"/>
+    </svg>
+    <span class="focusTop"><span id="focusState"></span><span id="focusTime"></span></span>
+    <span id="focusBody"></span>
+    <span class="focusBottom"><span id="timerLabel"></span><b id="timer" role="timer"></b>
+      <span class="jump"><span id="focusLink"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+    </span>
+    <span id="track" hidden><span></span></span>
+  </button>
+  <div id="bellPreview"><h2>Звонки <small>МСК</small></h2><div id="desktopBells"></div></div>
+</aside>
 <section id="navCard">
+  <div class="calendarPanel">
   <div class="toolbar">
     <label class="calendar">
-      <span id="dateTitle"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M7.5 2V6m9-4V6M3 9h18"/></svg><span id="dateTitle"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       <input type="date" id="dateInput" aria-label="Выбрать дату">
     </label>
+    <button id="todayBtn">Сегодня</button>
     <div class="weekControls"><button id="prevW" aria-label="Предыдущая неделя"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button id="nextW" aria-label="Следующая неделя"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
   </div>
-  <div id="strip"><span id="selection" aria-hidden="true"></span><div id="dy"></div></div>
+  <div id="strip"><span id="selection" aria-hidden="true"></span><div id="dy" class="dayButtons"></div></div>
+  </div>
   <div class="caption">
     <h2 id="dayInfo" aria-live="polite"></h2>
-    <button id="todayBtn">Сегодня</button>
+    <span id="dayCount"></span>
   </div>
 </section>
 <section id="v-day">
-  <section id="ls"></section>
-  <button id="upcoming" hidden><span><span id="nextLabel"></span><span id="nextSubjects" class="meta"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  <section id="ls" class="dayList"></section>
 </section>
 <section id="v-week" hidden>
-  <div id="agenda"></div>
+  <div id="agenda" class="agenda"></div>
 </section>
 <section id="v-search" hidden>
+  <h2>Поиск по расписанию</h2>
   <div class="searchbar">
     <input type="search" aria-label="Поиск по расписанию" id="q" placeholder="Предмет, фамилия или кабинет" autocomplete="off">
     <button id="cancel">Отмена</button>
@@ -119,14 +157,14 @@
 </dialog>
 </main>
 
-<script src="js/data.js?v=7"></script>
-<script src="js/subjects.js?v=7"></script>
-<script src="js/time.js?v=7"></script>
-<script src="js/state.js?v=7"></script>
-<script src="js/render.js?v=7"></script>
-<script src="js/actions.js?v=7"></script>
-<script src="js/motion.js?v=7"></script>
-<script src="js/events.js?v=7"></script>
-<script src="js/main.js?v=7"></script>
+<script src="js/data.js?v=8"></script>
+<script src="js/subjects.js?v=8"></script>
+<script src="js/time.js?v=8"></script>
+<script src="js/state.js?v=8"></script>
+<script src="js/render.js?v=8"></script>
+<script src="js/actions.js?v=8"></script>
+<script src="js/motion.js?v=8"></script>
+<script src="js/events.js?v=8"></script>
+<script src="js/main.js?v=8"></script>
 </body>
 </html>

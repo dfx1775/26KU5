@@ -27,7 +27,22 @@ document.addEventListener('click',function(e){
     window.scrollTo(0,0);
     return;
   }
-  if(t.closest('#upcoming') && nxt){ showDate(nxt.ds); window.scrollTo(0,0); return }
+  if(t.closest('#focusLesson')){
+    const lesson=cur||nxt;
+    if(!lesson) return;
+    showDate(lesson.ds);
+    const row=$('ls').querySelector('[data-i="'+lesson.i+'"]');
+    if(row){
+      row.scrollIntoView({block:'center',behavior:motionEnabled()?'smooth':'instant'});
+      row.querySelector('button').focus({preventScroll:true});
+      move(row,[{backgroundColor:'var(--tint)'},{backgroundColor:'transparent'}],780);
+    }
+    return;
+  }
+  if(t.closest('.nextStudy')){
+    showDate(Number(t.closest('.nextStudy').dataset.date));
+    return;
+  }
   if(t.closest('#prevW')){ shiftWeek(-1); return }
   if(t.closest('#nextW')){ shiftWeek(1); return }
   if(t.closest('#todayBtn')){ goToday(); window.scrollTo(0,0); return }
@@ -105,6 +120,7 @@ function openSearch(){
 }
 function closeSearch(){
   st.view=previousView; render();
+  window.scrollTo(0,0);
   document.querySelector('[data-v="'+st.view+'"]').focus({preventScroll:true});
 }
 $('group').addEventListener('change',function(){setSub(+this.value)});
